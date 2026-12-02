@@ -4,9 +4,9 @@ export interface IBandeja {
     //nombre de la bandeja
     getNombre(): string; 
     //qué correo tiene (una copia)
-    getCorreo(): Correo[];
+    getCorreos(): Correo[];
     agregarCorreo(correo: Correo): void;
     moverCorreo(correo: Correo, destino: IBandeja): void;
-    buscarCorreo(termino: string): Correo[];
+    buscarCorreos(termino: string): Correo[];
     obtenerFavoritos(): Correo[];
 }

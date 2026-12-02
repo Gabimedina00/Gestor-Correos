@@ -4,13 +4,13 @@ import { Usuario } from "./Usuario.js";
 import { ValidadorCorreo } from "./ValidadorCorreo.js";
 
 // El servidor registra a los usuarios y reparte los correos.
-//logica del envio.
+// La lógica del envío está acá, en un objeto del negocio, no en los tests.
 export class ServidorCorreo {
     // Map: para cada email, su usuario (con sus propias bandejas).
     private readonly usuarios = new Map<string, Usuario>();
     private readonly validador: ValidadorCorreo;
 
-    // Inyección de dependencias (la D de SOLID): el validador se recibe. Si no se pasa, se usa uno nuevo.
+    // Inyección de dependencias (la D de SOLID): el validador se recibe; si no se pasa, se usa uno nuevo.
     constructor(validador: ValidadorCorreo = new ValidadorCorreo()) {
         this.validador = validador;
     }
@@ -30,7 +30,7 @@ export class ServidorCorreo {
         return usuario;
     }
 
-    // Enviar: valida, guarda en Enviados del remitente y en la Entrada de cada destinatario.
+    // Enviar: valida, guarda el original en Enviados del remitente y una copia en la Entrada de cada destinatario.
     enviar(correo: Correo): void {
         if (!this.validador.esValidoParaEnviar(correo)) {
             throw new Error("El correo no es válido para enviar");
@@ -38,7 +38,7 @@ export class ServidorCorreo {
         const remitente = this.usuarioDe(correo.getRemitente().getEmail());
         remitente.getEnviados().agregarCorreo(correo);
         correo.getDestinatarios().forEach(destinatario =>
-            this.usuarioDe(destinatario.getEmail()).getEntrada().agregarCorreo(correo)
+            this.usuarioDe(destinatario.getEmail()).getEntrada().agregarCorreo(correo.copiar())
         );
     }
 }

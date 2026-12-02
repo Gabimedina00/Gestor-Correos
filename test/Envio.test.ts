@@ -1,11 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { Bandeja } from "../src/Bandeja.js";
+import { Entrada } from "../src/Entrada.js";
+import { Enviados } from "../src/Enviados.js";
+import { Borradores } from "../src/Borradores.js";
+import { Eliminados } from "../src/Eliminados.js";
 // Importamos la función que vamos a crear en el siguiente paso
 import { enviarCorreo } from "../src/Envio.js";
 
 describe("S1-06: Envío de Correos", () => {
   it("debe procesar el envío de un correo y guardarlo en la bandeja", () => {
-    const bandejaEnviados = new Bandeja("Enviados");
+    const bandejaEnviados = new Enviados();
     const correoMock = {
       asunto: "Hola",
       cuerpo: "Prueba de envío",
@@ -22,7 +25,7 @@ describe("S1-06: Envío de Correos", () => {
   });
 
   it("debe lanzar un error si el correo no es válido para enviar", () => {
-    const bandejaEnviados = new Bandeja("Enviados");
+    const bandejaEnviados = new Enviados();
 
     // Simulamos un correo que devuelve false al validar
     const correoInvalidoMock = {
@@ -36,8 +39,8 @@ describe("S1-06: Envío de Correos", () => {
   });
 
   it("debe sacar el correo de la bandeja de Borradores al enviarlo", () => {
-    const bandejaEnviados = new Bandeja("Enviados");
-    const bandejaBorradores = new Bandeja("Borradores");
+    const bandejaEnviados = new Enviados();
+    const bandejaBorradores = new Borradores();
 
     const correoMock = {
       asunto: "Terminé el borrador",
@@ -56,7 +59,7 @@ describe("S1-06: Envío de Correos", () => {
   });
 
   it("no debe duplicar el correo en Enviados si se intenta enviar dos veces", () => {
-    const bandejaEnviados = new Bandeja("Enviados");
+    const bandejaEnviados = new Enviados();
     const correoMock = {
       asunto: "Doble click por error",
       esValidoParaEnviar: () => true
@@ -71,7 +74,7 @@ describe("S1-06: Envío de Correos", () => {
   });
 
   it("debe permitir el envío de un correo a múltiples destinatarios", () => {
-    const bandejaEnviados = new Bandeja("Enviados");
+    const bandejaEnviados = new Enviados();
     // Simulamos un arreglo con varios correos
     const destinatariosMultiples = ["gabi@ucp.edu.ar", "profe@ucp.edu.ar", "tiago@ucp.edu.ar"];
 

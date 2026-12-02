@@ -1,0 +1,44 @@
+import type { Contacto } from "./Contacto.js";
+import type { Correo } from "./Correo.js";
+import { Usuario } from "./Usuario.js";
+import { ValidadorCorreo } from "./ValidadorCorreo.js";
+
+// El servidor registra a los usuarios y reparte los correos.
+//logica del envio.
+export class ServidorCorreo {
+    // Map: para cada email, su usuario (con sus propias bandejas).
+    private readonly usuarios = new Map<string, Usuario>();
+    private readonly validador: ValidadorCorreo;
+
+    // Inyección de dependencias (la D de SOLID): el validador se recibe. Si no se pasa, se usa uno nuevo.
+    constructor(validador: ValidadorCorreo = new ValidadorCorreo()) {
+        this.validador = validador;
+    }
+
+    registrar(contacto: Contacto): void {
+        if (this.usuarios.has(contacto.getEmail())) {
+            throw new Error("El usuario ya está registrado");
+        }
+        this.usuarios.set(contacto.getEmail(), new Usuario(contacto));
+    }
+
+    usuarioDe(email: string): Usuario {
+        const usuario = this.usuarios.get(email.toLowerCase());
+        if (!usuario) {
+            throw new Error("El usuario no está registrado");
+        }
+        return usuario;
+    }
+
+    // Enviar: valida, guarda en Enviados del remitente y en la Entrada de cada destinatario.
+    enviar(correo: Correo): void {
+        if (!this.validador.esValidoParaEnviar(correo)) {
+            throw new Error("El correo no es válido para enviar");
+        }
+        const remitente = this.usuarioDe(correo.getRemitente().getEmail());
+        remitente.getEnviados().agregarCorreo(correo);
+        correo.getDestinatarios().forEach(destinatario =>
+            this.usuarioDe(destinatario.getEmail()).getEntrada().agregarCorreo(correo)
+        );
+    }
+}

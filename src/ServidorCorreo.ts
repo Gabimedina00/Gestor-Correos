@@ -30,15 +30,17 @@ export class ServidorCorreo {
         return usuario;
     }
 
-    // Enviar: valida, guarda el original en Enviados del remitente y una copia en la Entrada de cada destinatario.
+    // Enviar: primero revisa TODO (que sea válido y que existan todos los usuarios);
+    // recién después guarda el original en Enviados del remitente y una copia en la Entrada de cada destinatario.
     enviar(correo: Correo): void {
         if (!this.validador.esValidoParaEnviar(correo)) {
             throw new Error("El correo no es válido para enviar");
         }
         const remitente = this.usuarioDe(correo.getRemitente().getEmail());
-        remitente.getEnviados().agregarCorreo(correo);
-        correo.getDestinatarios().forEach(destinatario =>
-            this.usuarioDe(destinatario.getEmail()).getEntrada().agregarCorreo(correo.copiar())
-        );
+        // map: de contactos a usuarios. Si alguno no está registrado, usuarioDe tira error y no se envía nada.
+        const destinatarios = correo.getDestinatarios().map(contacto => this.usuarioDe(contacto.getEmail()));
+
+        remitente.registrarEnvio(correo);
+        destinatarios.forEach(usuario => usuario.getEntrada().agregarCorreo(correo.copiar()));
     }
 }

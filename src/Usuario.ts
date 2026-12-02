@@ -27,6 +27,23 @@ export class Usuario {
     getBorradores(): Borradores { return this.borradores; }
     getEliminados(): Eliminados { return this.eliminados; }
 
+        // RF-07: guarda un borrador (puede estar incompleto).
+    guardarBorrador(correo: Correo): void {
+        this.borradores.agregarCorreo(correo);
+    }
+
+    // RF-02: registra un envío propio. Si venía de Borradores, lo mueve de ahí a Enviados.
+    registrarEnvio(correo: Correo): void {
+        if (this.enviados.getCorreos().includes(correo)) {
+            throw new Error("El correo ya fue enviado");
+        }
+        if (this.borradores.getCorreos().includes(correo)) {
+            this.borradores.moverCorreo(correo, this.enviados);
+        } else {
+            this.enviados.agregarCorreo(correo);
+        }
+    }
+    
     // RF-06: elimina el correo de la bandeja donde esté y recuerda de dónde vino.
     eliminar(correo: Correo): void {
         const origen = this.bandejaDe(correo);

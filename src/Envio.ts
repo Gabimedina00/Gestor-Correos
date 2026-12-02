@@ -1,5 +1,5 @@
 import { Correo } from "./Correo.js";
-import { Bandeja } from "./Bandeja.js";
+
 
 // Función que procesa el envío y guarda el correo en la bandeja indicada
 export function enviarCorreo(correo: any, bandejaEnviados: any, bandejaOrigen?: any): void {

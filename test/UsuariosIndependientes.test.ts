@@ -55,4 +55,18 @@ describe("Usuarios con bandejas independientes", () => {
         expect(copiaGuille).not.toBe(copiaEva);   // son objetos distintos
         expect(copiaEva.esLeido()).toBe(false);
     });
+
+        it("Un borrador, al enviarse, sale de Borradores, pasa a Enviados y le llega al destinatario", () => {
+        const servidor = new ServidorCorreo();
+        [gabriel, guille].forEach(c => servidor.registrar(c));
+        const cuentaGabriel = servidor.usuarioDe("gabriel@ucp.edu.ar");
+        const borrador = new Correo(gabriel, [guille], "Entrega", "Va el informe");
+        cuentaGabriel.guardarBorrador(borrador);
+
+        servidor.enviar(borrador);
+
+        expect(cuentaGabriel.getBorradores().getCorreos()).toHaveLength(0);
+        expect(cuentaGabriel.getEnviados().getCorreos()).toEqual([borrador]);
+        expect(servidor.usuarioDe("guille@ucp.edu.ar").getEntrada().getCorreos()).toHaveLength(1);
+    });
 });

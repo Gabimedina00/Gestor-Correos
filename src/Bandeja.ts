@@ -1,6 +1,7 @@
 import type { Correo } from "./Correo.js";
 import type { IBandeja } from "./IBandeja.js";
 import type { Eliminados } from "./Eliminados.js";
+import { coincideCon } from "./Predicados.js";
 
 // Clase abstracta: tiene el código común a todas las bandejas y no se puede instanciar.
 // Cada hija (Entrada, Enviados, Borradores, Eliminados) completa lo que falta.
@@ -35,12 +36,10 @@ export abstract class Bandeja implements IBandeja {
         this.moverCorreo(correo, eliminados);
     }
 
+    // RF-04: busca por asunto, cuerpo, remitente o destinatarios reutilizando los predicados del RF-05.
+    // filter devuelve una lista nueva: cada correo aparece una sola vez y la bandeja no cambia.
     buscarCorreos(termino: string): Correo[] {
-        const terminoMinuscula = termino.toLowerCase();
-        return this.correos.filter(correo =>
-            correo.getAsunto().toLowerCase().includes(terminoMinuscula) ||
-            correo.getCuerpo().toLowerCase().includes(terminoMinuscula)
-        );
+        return this.correos.filter(coincideCon(termino));
     }
 
     obtenerFavoritos(): Correo[] {

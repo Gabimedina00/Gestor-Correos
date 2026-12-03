@@ -45,4 +45,9 @@ export abstract class Bandeja implements IBandeja {
     obtenerFavoritos(): Correo[] {
         return this.correos.filter(correo => correo.esFavorito());
     }
+
+    // RF-08: los que todavía no se leyeron. Se calcula en el momento, así refleja cualquier cambio de estado.
+    obtenerNoLeidos(): Correo[] {
+        return this.correos.filter(correo => !correo.esLeido());
+    }
 }

@@ -36,3 +36,32 @@ export function o(a: Predicado, b: Predicado): Predicado {
 export function no(a: Predicado): Predicado {
     return (correo: Correo) => !a(correo);
 }
+
+
+// RF-04: predicados para la búsqueda (reutilizan la misma idea: fabricar predicados)
+
+// ¿el cuerpo incluye el texto? 
+export function cuerpoContiene(texto: string): Predicado {
+    return (correo: Correo) => correo.getCuerpo().toLowerCase().includes(texto.toLowerCase());
+}
+
+// ¿el nombre o el email del remitente incluyen el texto?
+export function remitenteContiene(texto: string): Predicado {
+    return (correo: Correo) => {
+        const remitente = correo.getRemitente();
+        return `${remitente.getNombre()} ${remitente.getEmail()}`.toLowerCase().includes(texto.toLowerCase());
+    };
+}
+
+// ¿el nombre o el email de ALGÚN destinatario incluyen el texto? (some: alcanza con uno)
+export function algunDestinatarioContiene(texto: string): Predicado {
+    return (correo: Correo) => correo.getDestinatarios().some(destinatario =>
+        `${destinatario.getNombre()} ${destinatario.getEmail()}`.toLowerCase().includes(texto.toLowerCase())
+    );
+}
+
+// Búsqueda de texto libre: combina los cuatro con el combinador "o" que ya teníamos.
+export function coincideCon(texto: string): Predicado {
+    return o(o(asuntoContiene(texto), cuerpoContiene(texto)),
+        o(remitenteContiene(texto), algunDestinatarioContiene(texto)));
+}

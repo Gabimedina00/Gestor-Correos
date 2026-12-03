@@ -69,4 +69,26 @@ describe("Usuarios con bandejas independientes", () => {
         expect(cuentaGabriel.getEnviados().getCorreos()).toEqual([borrador]);
         expect(servidor.usuarioDe("guille@ucp.edu.ar").getEntrada().getCorreos()).toHaveLength(1);
     });
+
+        it("Si el remitente elimina su enviado, los destinatarios lo conservan", () => {
+        const servidor = prepararEnvio();
+        const cuentaGabriel = servidor.usuarioDe("gabriel@ucp.edu.ar");
+        const enviado = cuentaGabriel.getEnviados().getCorreos()[0]!;
+
+        cuentaGabriel.eliminar(enviado);
+
+        expect(cuentaGabriel.getEliminados().getCorreos()).toEqual([enviado]);
+        expect(servidor.usuarioDe("guille@ucp.edu.ar").getEntrada().getCorreos()).toHaveLength(1);
+        expect(servidor.usuarioDe("eva@ucp.edu.ar").getEntrada().getCorreos()).toHaveLength(1);
+    });
+
+    it("No se puede eliminar un correo que no está en sus bandejas ni restaurar uno que no está en Eliminados", () => {
+        const servidor = prepararEnvio();
+        const cuentaGuille = servidor.usuarioDe("guille@ucp.edu.ar");
+        const ajeno = new Correo(eva, [lucas], "Otro", "No es de Guille");
+        const copiaGuille = cuentaGuille.getEntrada().getCorreos()[0]!;
+
+        expect(() => cuentaGuille.eliminar(ajeno)).toThrow("El correo no está en ninguna bandeja de este usuario");
+        expect(() => cuentaGuille.restaurar(copiaGuille)).toThrow("El correo no está en Eliminados");
+    });
 });

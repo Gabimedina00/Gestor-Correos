@@ -5,6 +5,8 @@ import { Correo } from "../src/Correo.js";
 import { Entrada } from "../src/Entrada.js";
 import { VistaFavoritos } from "../src/VistaFavoritos.js";
 import type { IConsultarCorreos } from "../src/IConsultarCorreos.js";
+import { Filtro } from "../src/Filtro.js";
+import { asuntoContiene } from "../src/Predicados.js";
 
 describe("RF-09: Vista de favoritos", () => {
     const gabriel = new Contacto("Gabriel", "gabriel@ucp.edu.ar");
@@ -77,5 +79,14 @@ describe("RF-09: Vista de favoritos", () => {
         expect(cantidad(cuenta.getEntrada())).toBe(1);
         expect(cantidad(cuenta.getFavoritos())).toBe(1);
         expect(new VistaFavoritos([new Entrada()]).getCorreos()).toEqual([]);
+    });
+
+        it("A los favoritos se les puede aplicar un filtro", () => {
+        const { cuenta, recibido, enviado } = prepararCuentaGabriel();
+        recibido.marcarComoFavorito();
+        enviado.marcarComoFavorito();
+        const filtro = new Filtro("Recibidos", asuntoContiene("recibido"));
+
+        expect(filtro.aplicarFiltro(cuenta.getFavoritos().getCorreos())).toEqual([recibido]);
     });
 });

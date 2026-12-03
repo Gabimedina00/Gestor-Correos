@@ -2,6 +2,14 @@ import { describe, it, expect } from "vitest";
 import { ServidorCorreo } from "../src/ServidorCorreo.js";
 import { Contacto } from "../src/Contacto.js";
 import { Correo } from "../src/Correo.js";
+import { ValidadorCorreo } from "../src/ValidadorCorreo.js";
+
+// Un validador de prueba que rechaza todo, para ver que el servidor usa el que le pasan.
+class ValidadorQueRechazaTodo extends ValidadorCorreo {
+    esValidoParaEnviar(): boolean {
+        return false;
+    }
+}
 
 describe("ServidorCorreo", () => {
     const gabriel = new Contacto("Gabriel", "gabriel@ucp.edu.ar");
@@ -58,5 +66,36 @@ describe("ServidorCorreo", () => {
 
         expect(servidor.usuarioDe("gabriel@ucp.edu.ar").getEnviados().getCorreos()).toHaveLength(1);
         expect(servidor.usuarioDe("guille@ucp.edu.ar").getEntrada().getCorreos()).toHaveLength(1);
+    });
+
+        it("No se puede registrar dos veces el mismo usuario", () => {
+        const servidor = crearServidor();
+
+        expect(() => servidor.registrar(gabriel)).toThrow("El usuario ya está registrado");
+    });
+
+    it("Encuentra al usuario aunque el email esté en mayúsculas", () => {
+        const servidor = crearServidor();
+
+        expect(servidor.usuarioDe("GABRIEL@UCP.EDU.AR").getContacto()).toBe(gabriel);
+    });
+
+    it("Si el remitente no está registrado, no se envía nada a nadie", () => {
+        const servidor = crearServidor();
+        const correo = new Correo(desconocido, [guille], "Hola", "Texto");
+
+        expect(() => servidor.enviar(correo)).toThrow("El usuario no está registrado");
+        expect(servidor.usuarioDe("guille@ucp.edu.ar").getEntrada().getCorreos()).toHaveLength(0);
+    });
+
+    // Inyección de dependencias, el servidor usa el validador que le pasan de afuera.
+    it("Usa el validador que recibe por el constructor", () => {
+        const servidor = new ServidorCorreo(new ValidadorQueRechazaTodo());
+        servidor.registrar(gabriel);
+        servidor.registrar(guille);
+        const correo = new Correo(gabriel, [guille], "Hola", "Texto");
+
+        expect(() => servidor.enviar(correo)).toThrow("El correo no es válido para enviar");
+        expect(servidor.usuarioDe("guille@ucp.edu.ar").getEntrada().getCorreos()).toHaveLength(0);
     });
 });

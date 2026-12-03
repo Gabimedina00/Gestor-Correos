@@ -4,14 +4,14 @@ Biblioteca en TypeScript que modela un gestor de correos: contactos y agenda, re
 
 AE4 · Paradigmas y Lenguajes de Programación II · Universidad de la Cuenca del Plata · 2026
 
-**Integrantes:** Gabriel Medina y Tiago Meo Nielsen
+**Autor del recuperatorio:** Gabriel Medina.
 
 ## Tecnologías
 
-- TypeScript en modo estricto (`strict`, `verbatimModuleSyntax`)
-- Vitest para los tests y `@vitest/coverage-v8` para la cobertura
+- TypeScript en modo estricto (strict, verbatimModuleSyntax)
+- Vitest para los tests y @vitest/coverage-v8 para la cobertura
 - Node.js 22 (la versión que usa el CI)
-- GitHub Actions: typecheck, tests y cobertura en cada pull request y en cada push a `main`
+- GitHub Actions: typecheck, tests y cobertura en cada pull request y en cada push a main
 
 ## Instalación y uso
 
@@ -27,41 +27,47 @@ npm ci
 | `npm run test:coverage` | Corre los tests y muestra la cobertura |
 | `npm run typecheck` | Revisa los tipos sin generar archivos |
 
-No tiene interfaz gráfica: el funcionamiento se verifica con los tests, como permite la consigna.
+No tiene interfaz gráfica: el funcionamiento se verifica con los tests.
 
 ## Requerimientos
 
-| RF | Qué resuelve | Dónde está | Responsable |
-|---|---|---|---|
-| RF-01 | Creación de correos | `Correo`, `ValidadorCorreo` | Gabriel |
-| RF-02 | Envío de correos | `Envio` (`enviarCorreo`) | Tiago |
-| RF-03 | Contactos y agenda | `Email`, `Contacto`, `Agenda` | Gabriel |
-| RF-04 | Búsqueda por texto en asunto y cuerpo | `Bandeja.buscarCorreos` | Tiago |
-| RF-05 | Filtros dinámicos combinables (máximo 5) | `Predicados`, `Filtro`, `GestorFiltro` | Gabriel |
-| RF-06 | Bandejas: mover, eliminar y restaurar | `Bandeja` | Tiago |
-| RF-07 | Borradores | `RedactorCorreos` | Gabriel |
-| RF-08 | Marcar como leído | `Correo.marcarComoLeido` | Tiago |
-| RF-09 | Favoritos | `Correo`, `Bandeja.obtenerFavoritos` | Tiago |
-| RF-10 | Procesamiento y estadísticas con `map`, `filter` y `reduce` | `ProcesamientoCorreos`, `Estadisticas` | Gabriel |
+| RF | Qué resuelve | Dónde está |
+|---|---|---|
+| RF-01 | Creación de correos | Correo, ValidadorCorreo |
+| RF-02 | Envío a cada destinatario, sin duplicados y sin enviar si falta un usuario | ServidorCorreo.enviar, Usuario.registrarEnvio |
+| RF-03 | Contactos y agenda | Email, Contacto, Agenda |
+| RF-04 | Búsqueda por asunto, cuerpo, remitente y destinatarios | Bandeja.buscarCorreos, coincideCon en Predicados |
+| RF-05 | Filtros dinámicos combinables (máximo 5) | Predicados, Filtro, GestorFiltro |
+| RF-06 | Bandejas por usuario, mover, eliminar y restaurar a su origen | IBandeja, Bandeja y sus hijas, Usuario |
+| RF-07 | Borradores | RedactorCorreos, Usuario.guardarBorrador |
+| RF-08 | Leído, no leído y no leídos de una bandeja | Correo, Bandeja.obtenerNoLeidos |
+| RF-09 | Vista de favoritos del usuario, sin Eliminados | VistaFavoritos, Usuario.getFavoritos |
+| RF-10 | Procesamiento y estadísticas con map, filter y reduce | ProcesamientoCorreos, Estadisticas |
 
 ## Estructura
 
 ```
 src/
-  Email.ts                  objeto de valor: valida y normaliza el email
+  Email.ts                  valida y normaliza el email
   Contacto.ts               nombre + Email (composición)
   Agenda.ts                 alta, consulta, modificación y baja de contactos
-  Correo.ts                 datos del correo, id único, leído y favorito
+  Correo.ts                 datos del correo, id único, leído, favorito y copia
   ValidadorCorreo.ts        decide si un correo se puede enviar
   RedactorCorreos.ts        crea y edita borradores
-  Bandeja.ts                guarda correos: mover, eliminar, restaurar, buscar
-  Envio.ts                  envía un correo a la bandeja de Enviados
+  IConsultarCorreos.ts      interface chica para mirar correos
+  IGuardarCorreos.ts        interface chica para guardar correos
+  IBandeja.ts               contrato completo de una bandeja (extiende las dos anteriores)
+  Bandeja.ts                clase abstracta con lo común a todas las bandejas
+  Entrada.ts, Enviados.ts, Borradores.ts, Eliminados.ts   bandejas hijas (herencia)
+  Usuario.ts                un contacto con sus propias bandejas
+  ServidorCorreo.ts         registra usuarios y reparte los envíos
+  VistaFavoritos.ts         junta los favoritos de varias bandejas
   Predicados.ts             tipo Predicado, fábricas de reglas y combinadores y, o, no
-  Filtro.ts                 nombre + predicado; aplica la regla a una lista
+  Filtro.ts                 nombre + predicado, aplica la regla a una lista
   GestorFiltro.ts           registra hasta 5 filtros
   ProcesamientoCorreos.ts   map y filter sobre colecciones de correos
   Estadisticas.ts           resúmenes con reduce
-test/                       un archivo de tests por clase o módulo
+test/                       un archivo de tests por clase o tema
 .github/workflows/ci.yml    integración continua
 ```
 
@@ -92,25 +98,26 @@ cantidadPorRemitente([correo]); // { "gabmedina@ucp.edu.ar": 1 }
 
 ## Diseño
 
-- **POO:** encapsulamiento (atributos `private` y `readonly`, copias de la lista de destinatarios), composición (`Contacto` crea su `Email`), agregación (`Correo`, `Agenda`, `Bandeja` y `GestorFiltro` reciben objetos ya creados).
-- **Polimorfismo por contrato:** `type Predicado = (correo: Correo) => boolean`. `Filtro` ejecuta `correos.filter(this.predicado)` sin saber qué regla recibió.
-- **SOLID:** responsabilidad única (validación fuera de `Correo`, procesamiento separado de estadísticas), abierto/cerrado (un criterio nuevo es un predicado nuevo y `Filtro` no cambia) e inversión de dependencias (`Filtro` recibe su regla y `RedactorCorreos` su validador por el constructor).
-- **Funcional:** funciones de orden superior, lambdas, composición con `y`, `o` y `no`, y `map`, `filter` y `reduce` sin modificar la lista original.
+- **POO:** encapsulamiento (atributos private y readonly, copias de las listas), composición (Contacto crea su Email, Usuario crea sus bandejas), agregación (Agenda, GestorFiltro y VistaFavoritos reciben objetos ya creados).
+- **Interfaces:** IConsultarCorreos e IGuardarCorreos son chicas a propósito. IBandeja extiende las dos y VistaFavoritos solo cumple la de consultar.
+- **Clase abstracta y herencia:** Bandeja tiene lo común y no se puede instanciar. Entrada, Enviados, Borradores y Eliminados heredan de ella, y solo Eliminados sabe restaurar, así no hacen falta if por nombre.
+- **Polimorfismo:** de subtipos en las bandejas (getNombre), por interface (Bandeja y VistaFavoritos se consultan igual) y por contrato en los filtros (Predicado).
+- **Bandejas por usuario:** ServidorCorreo guarda un Map de email a Usuario. Al enviar, valida todo primero, deja el original en Enviados del remitente y una copia en la Entrada de cada destinatario, así cada uno maneja su leído y su favorito.
+- **SOLID:** responsabilidad única (Correo, ValidadorCorreo, Usuario y ServidorCorreo hacen una cosa cada uno), abierto/cerrado (un criterio nuevo es un predicado nuevo), Liskov (cualquier bandeja hija sirve donde se espera una Bandeja), segregación de interfaces y inversión de dependencias (el validador se recibe por constructor, y un test lo prueba pasándole un validador de prueba).
+- **Funcional:** funciones de orden superior, lambdas, y, o y no, y map, filter, flatMap, some, find y reduce sin modificar la lista original.
 
 ## Metodología
 
 - **TDD:** cada criterio de aceptación empezó con un test en rojo, después el código mínimo para verde y, cuando hizo falta, un refactor. Cada paso es un commit.
-- **Ramas:** una por tarea, con el formato `sprint-tarea-rf-descripcion` (por ejemplo `s2-01-rf05-filtros`). Cada rama entra a `main` con un pull request y un merge commit.
+- **Ramas:** una por tarea, con el formato sprint-tarea-rf-descripcion (por ejemplo s2-01-rf05-filtros). Cada rama entra a main con un pull request y un merge commit.
 - **Planificación:** tres sprints de una semana, con tablero en Trello y bitácora diaria.
 
-## Estado (17/11/2026)
+## Pruebas pedidas en la devolución
 
-48 tests en 12 archivos, todos en verde, typecheck sin errores, 96 % de cobertura de líneas y 88 % de ramas.
+1. **Envío a tres destinatarios:** llega a la Entrada de cada uno y a Enviados del remitente (ServidorCorreo.test.ts).
+2. **Eliminación por usuario:** uno lo elimina, pasa a su Eliminados y los demás no se enteran (UsuariosIndependientes.test.ts).
+3. **Cien correos:** se envían con servidor.enviar y se comprueban la búsqueda por asunto y los filtros compuestos (Envio100Correos.test.ts).
 
-**Mejoras pendientes:**
-- bandejas como clase abstracta con una subclase por tipo;
-- búsqueda por remitente y destinatarios (RF-04);
-- marcar como no leído y obtener los no leídos de una bandeja (RF-08);
-- que el envío use `ValidadorCorreo` y tipos concretos en lugar de `any`.
+## Estado (recuperatorio, 3/12/2026)
 
-El informe técnico con el diagrama de clases UML se entrega aparte.
+71 tests en 18 archivos, todos en verde, typecheck sin errores y 96 % de cobertura de líneas.

@@ -1,4 +1,5 @@
 import { Correo } from "./Correo.js";
+import type { Contacto } from "./Contacto.js";
 
 //Funcion que recibe correo y devuelve un valor booleano
 export type Predicado = (correo: Correo) => boolean;
@@ -45,19 +46,20 @@ export function cuerpoContiene(texto: string): Predicado {
     return (correo: Correo) => correo.getCuerpo().toLowerCase().includes(texto.toLowerCase());
 }
 
+// ¿el nombre o el email del contacto incluyen el texto?
+function contactoContiene(contacto: Contacto, texto: string): boolean {
+    return contacto.getNombre().toLowerCase().includes(texto.toLowerCase()) ||
+        contacto.getEmail().includes(texto.toLowerCase());
+}
+
 // ¿el nombre o el email del remitente incluyen el texto?
 export function remitenteContiene(texto: string): Predicado {
-    return (correo: Correo) => {
-        const remitente = correo.getRemitente();
-        return `${remitente.getNombre()} ${remitente.getEmail()}`.toLowerCase().includes(texto.toLowerCase());
-    };
+    return (correo: Correo) => contactoContiene(correo.getRemitente(), texto);
 }
 
 // ¿el nombre o el email de ALGÚN destinatario incluyen el texto? (some: alcanza con uno)
 export function algunDestinatarioContiene(texto: string): Predicado {
-    return (correo: Correo) => correo.getDestinatarios().some(destinatario =>
-        `${destinatario.getNombre()} ${destinatario.getEmail()}`.toLowerCase().includes(texto.toLowerCase())
-    );
+    return (correo: Correo) => correo.getDestinatarios().some(destinatario => contactoContiene(destinatario, texto));
 }
 
 // Búsqueda de texto libre: combina los cuatro con el combinador "o" que ya teníamos.

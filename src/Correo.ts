@@ -53,10 +53,6 @@ export class Correo {
     //devuelve una copia (doble encapsulamiento).
     getDestinatarios(): Contacto[] { return [...this.destinatarios]; }
 
-    //RF-01 los datos obligatorios se validan cuando corresponde, al enviar
-    esValidoParaEnviar(): boolean {
-        return this.asunto.trim().length > 0 && this.destinatarios.length > 0;
-    }
     // RF-07: un borrador se edita antes de enviarse.
     cambiarAsunto(nuevoAsunto: string): void { this.asunto = nuevoAsunto; }
     cambiarCuerpo(nuevoCuerpo: string): void { this.cuerpo = nuevoCuerpo; }

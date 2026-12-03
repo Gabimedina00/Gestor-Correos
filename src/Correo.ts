@@ -33,6 +33,11 @@ export class Correo {
         this.leido = true;
     }
 
+    // RF-08: el lector puede volver a dejarlo como no leído.
+    public marcarComoNoLeido(): void {
+        this.leido = false;
+    }
+
     esFavorito(): boolean { return this.favorito; }
 
     public marcarComoFavorito(): void {

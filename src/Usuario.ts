@@ -5,6 +5,7 @@ import { Entrada } from "./Entrada.js";
 import { Enviados } from "./Enviados.js";
 import { Borradores } from "./Borradores.js";
 import { Eliminados } from "./Eliminados.js";
+import { VistaFavoritos } from "./VistaFavoritos.js";
 
 // Un usuario es un contacto con SUS PROPIAS bandejas.
 // Composición: el usuario crea sus bandejas y no las comparte con nadie.
@@ -26,8 +27,12 @@ export class Usuario {
     getEnviados(): Enviados { return this.enviados; }
     getBorradores(): Borradores { return this.borradores; }
     getEliminados(): Eliminados { return this.eliminados; }
+    // RF-09: favoritos de todas sus bandejas menos Eliminados (un eliminado vuelve a aparecer al restaurarlo).
+    getFavoritos(): VistaFavoritos {
+        return new VistaFavoritos([this.entrada, this.enviados, this.borradores]);
+    }
 
-        // RF-07: guarda un borrador (puede estar incompleto).
+    // RF-07: guarda un borrador (puede estar incompleto).
     guardarBorrador(correo: Correo): void {
         this.borradores.agregarCorreo(correo);
     }
